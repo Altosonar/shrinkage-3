@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waistband Shrinkage Visualizer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 1100px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        header {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e1e5eb;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.2rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .panel {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            padding: 25px;
+            height: fit-content;
+        }
+        
+        .panel-title {
+            color: #3498db;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .panel-title i {
+            font-size: 1.3rem;
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+        }
+        
+        .control-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .input-with-unit {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        input[type="number"], select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #dce1e6;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        
+        .unit {
+            color: #7f8c8d;
+            font-weight: 500;
+            min-width: 30px;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        input[type="range"] {
+            flex-grow: 1;
+        }
+        
+        .slider-value {
+            min-width: 50px;
+            text-align: center;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 30px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .toggle-slider {
+            background-color: #3498db;
+        }
+        
+        input:checked + .toggle-slider:before {
+            transform: translateX(30px);
+        }
+        
+        .fabric-info {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .fabric-info h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .fabric-info p {
+            font-size: 0.9rem;
+            color: #555;
+        }
+        
+        .viz-container {
+            position: relative;
+            height: 500px;
+            background-color: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        #waistband-svg {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .waistband-title {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 1.2rem;
+            z-index: 10;
+        }
+        
+        .legends {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 10;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 10px;
+            border-radius: 2px;
+        }
+        
+        .before-color {
+            background-color: #3498db;
+        }
+        
+        .after-color {
+            background-color: #e74c3c;
+        }
+        
+        .original-line-color {
+            background-color: #2c3e50;
+        }
+        
+        .animation-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+        }
+        
+        .animation-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .animation-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .animation-btn.pause {
+            background-color: #e74c3c;
+        }
+        
+        .animation-btn.pause:hover {
+            background-color: #c0392b;
+        }
+        
+        .calculation-results {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 25px;
+        }
+        
+        .results-title {
+            color: #2c3e50;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .result-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .result-label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+        
+        .result-value {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #2c3e50;
+        }
+        
+        .shrinkage-factor {
+            color: #e74c3c;
+        }
+        
+        .stretch-factor {
+            color: #27ae60;
+        }
+        
+        .button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+            width: 100%;
+        }
+        
+        .button:hover {
+            background-color: #2980b9;
+        }
+        
+        .button.reset {
+            background-color: #95a5a6;
+        }
+        
+        .button.reset:hover {
+            background-color: #7f8c8d;
+        }
+        
+        .instructions {
+            grid-column: 1 / -1;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            padding: 25px;
+            margin-top: 20px;
+        }
+        
+        .instructions h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .instructions ol {
+            padding-left: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        .formula-box {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-family: monospace;
+            text-align: center;
+            border: 1px dashed #dce1e6;
+        }
+        
+        .progress-bar {
+            height: 5px;
+            background-color: #ecf0f1;
+            border-radius: 3px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background-color: #3498db;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .panel {
+                padding: 20px;
+            }
+            
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .viz-container {
+                height: 400px;
+            }
+            
+            .animation-controls {
+                top: 10px;
+                right: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-ruler-combined"></i> Waistband Shrinkage Visualizer</h1>
+            <p class="subtitle">Visualize before/after shrinkage for waistbands with animated transitions. Watch the waistband gradually shrink or stretch in real-time.</p>
+        </header>
+        
+        <div class="panel">
+            <h2 class="panel-title"><i class="fas fa-sliders-h"></i> Waistband Parameters</h2>
+            
+            <div class="control-group">
+                <label class="control-label">Waistband Type</label>
+                <select id="waistband-type">
+                    <option value="straight">Straight Waistband</option>
+                    <option value="curved">Curved Waistband</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <div class="input-with-unit">
+                    <div style="flex-grow: 1;">
+                        <label class="control-label">Original Waist Measurement (W_b)</label>
+                        <input type="number" id="waist-measurement" min="20" max="60" step="0.5" value="34">
+                    </div>
+                    <span class="unit">in</span>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <div class="input-with-unit">
+                    <div style="flex-grow: 1;">
+                        <label class="control-label">Band Height (iH)</label>
+                        <input type="number" id="band-height" min="0.5" max="4" step="0.1" value="1.5">
+                    </div>
+                    <span class="unit">in</span>
+                </div>
+            </div>
+            
+            <div class="control-group" id="curve-control" style="display: none;">
+                <div class="input-with-unit">
+                    <div style="flex-grow: 1;">
+                        <label class="control-label">Curve Drop</label>
+                        <input type="number" id="curve-drop" min="0.5" max="3" step="0.1" value="1.2">
+                    </div>
+                    <span class="unit">in</span>
+                </div>
+            </div>
+            
+            <div class="toggle-container">
+                <label class="control-label">Enable Shrinkage/Stretch</label>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="shrinkage-toggle" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            
+            <div id="shrinkage-controls">
+                <div class="control-group">
+                    <label class="control-label">Fabric Type</label>
+                    <select id="fabric-type">
+                        <option value="woven">Woven (Cotton, Linen, Denim, Wool)</option>
+                        <option value="knit">Knit (Jersey, Rib, Interlock, Modal)</option>
+                        <option value="custom">Custom Values</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label class="control-label">Widthwise Shrinkage %</label>
+                    <div class="slider-container">
+                        <input type="range" id="width-shrinkage" min="-10" max="15" step="0.5" value="-5">
+                        <span class="slider-value" id="width-value">-5%</span>
+                    </div>
+                    <div class="fabric-info" id="width-fabric-info">
+                        <h4><i class="fas fa-info-circle"></i> Fabric Guidance</h4>
+                        <p>Woven fabrics: Typically 2% to 5% shrink, 0% to 2% stretch. Knit fabrics: Typically 5% to 12% shrink, 2% to 8% stretch.</p>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label class="control-label">Lengthwise Shrinkage %</label>
+                    <div class="slider-container">
+                        <input type="range" id="length-shrinkage" min="-10" max="15" step="0.5" value="-3">
+                        <span class="slider-value" id="length-value">-3%</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label class="control-label">Animation Speed</label>
+                    <div class="slider-container">
+                        <input type="range" id="animation-speed" min="1" max="10" step="1" value="5">
+                        <span class="slider-value" id="speed-value">Medium</span>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="button" id="update-viz">
+                <i class="fas fa-sync-alt"></i> Update Visualization
+            </button>
+            
+            <button class="button reset" id="reset-values">
+                <i class="fas fa-redo"></i> Reset to Defaults
+            </button>
+        </div>
+        
+        <div class="viz-container">
+            <div class="waistband-title" id="viz-title">Straight Waistband</div>
+            
+            <div class="animation-controls">
+                <button class="animation-btn" id="play-animation">
+                    <i class="fas fa-play"></i> Animate
+                </button>
+                <button class="animation-btn pause" id="pause-animation" style="display: none;">
+                    <i class="fas fa-pause"></i> Pause
+                </button>
+            </div>
+            
+            <svg id="waistband-svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet">
+                <!-- Waistband visualization will be drawn here -->
+            </svg>
+            
+            <div class="legends">
+                <div class="legend-item">
+                    <div class="legend-color before-color"></div>
+                    <span>Original Pattern</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color after-color"></div>
+                    <span>Shrinking Pattern</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color original-line-color"></div>
+                    <span>Original Outline</span>
+                </div>
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress-fill" id="animation-progress"></div>
+            </div>
+        </div>
+        
+        <div class="calculation-results">
+            <h3 class="results-title"><i class="fas fa-calculator"></i> Calculation Results</h3>
+            <div class="results-grid">
+                <div class="result-item">
+                    <div class="result-label">Original Waist (W_b)</div>
+                    <div class="result-value" id="original-waist">34.0 in</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Adjusted Waist (W_adj)</div>
+                    <div class="result-value" id="adjusted-waist">32.3 in</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Original Height (iH)</div>
+                    <div class="result-value" id="original-height">1.5 in</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Adjusted Height</div>
+                    <div class="result-value" id="adjusted-height">1.46 in</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Widthwise Factor (k_width)</div>
+                    <div class="result-value shrinkage-factor" id="width-factor">0.95</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Lengthwise Factor (k_length)</div>
+                    <div class="result-value shrinkage-factor" id="length-factor">0.97</div>
+                </div>
+            </div>
+            
+            <div class="formula-box">
+                W_adj = W_b × k &nbsp;&nbsp;&nbsp; where &nbsp;&nbsp;&nbsp; k = 1 + (Shrinkage% / 100)
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h3><i class="fas fa-graduation-cap"></i> How to Use This Tool</h3>
+            <ol>
+                <li>Select the waistband type (straight or curved).</li>
+                <li>Enter the original waist measurement (W_b) and band height (iH).</li>
+                <li>Toggle shrinkage/stretch on/off as needed.</li>
+                <li>Select a fabric type or choose "Custom Values" to manually set shrinkage percentages.</li>
+                <li>Adjust the widthwise and lengthwise shrinkage sliders (negative values for shrinkage, positive for stretch).</li>
+                <li>Click "Animate" to watch the waistband gradually shrink/stretch with the original outline remaining visible.</li>
+                <li>Check the calculation results to see the exact adjusted measurements.</li>
+            </ol>
+            <p><strong>Key Formula:</strong> The adjusted waistband is calculated using W_adj = W_b × k, where k = 1 + (Shrinkage% / 100). For example, -5% shrinkage gives k = 0.95.</p>
+        </div>
+    </div>
+    
+    <script>
+        // DOM Elements
+        const waistbandTypeSelect = document.getElementById('waistband-type');
+        const waistMeasurementInput = document.getElementById('waist-measurement');
+        const bandHeightInput = document.getElementById('band-height');
+        const curveDropInput = document.getElementById('curve-drop');
+        const curveControl = document.getElementById('curve-control');
+        const shrinkageToggle = document.getElementById('shrinkage-toggle');
+        const shrinkageControls = document.getElementById('shrinkage-controls');
+        const fabricTypeSelect = document.getElementById('fabric-type');
+        const widthShrinkageSlider = document.getElementById('width-shrinkage');
+        const widthShrinkageValue = document.getElementById('width-value');
+        const lengthShrinkageSlider = document.getElementById('length-shrinkage');
+        const lengthShrinkageValue = document.getElementById('length-value');
+        const animationSpeedSlider = document.getElementById('animation-speed');
+        const speedValue = document.getElementById('speed-value');
+        const updateVizButton = document.getElementById('update-viz');
+        const resetButton = document.getElementById('reset-values');
+        const waistbandSvg = document.getElementById('waistband-svg');
+        const vizTitle = document.getElementById('viz-title');
+        const playAnimationBtn = document.getElementById('play-animation');
+        const pauseAnimationBtn = document.getElementById('pause-animation');
+        const animationProgress = document.getElementById('animation-progress');
+        
+        // Results elements
+        const originalWaistElement = document.getElementById('original-waist');
+        const adjustedWaistElement = document.getElementById('adjusted-waist');
+        const originalHeightElement = document.getElementById('original-height');
+        const adjustedHeightElement = document.getElementById('adjusted-height');
+        const widthFactorElement = document.getElementById('width-factor');
+        const lengthFactorElement = document.getElementById('length-factor');
+        
+        // State variables
+        let isStraightMode = true;
+        let shrinkageEnabled = true;
+        let widthShrinkagePercent = -5;
+        let lengthShrinkagePercent = -3;
+        let animationSpeed = 5;
+        let isAnimating = false;
+        let animationFrameId = null;
+        let animationStartTime = null;
+        
+        // Initialize the application
+        function init() {
+            // Set up event listeners
+            waistbandTypeSelect.addEventListener('change', handleWaistbandTypeChange);
+            shrinkageToggle.addEventListener('change', handleShrinkageToggle);
+            fabricTypeSelect.addEventListener('change', handleFabricTypeChange);
+            widthShrinkageSlider.addEventListener('input', updateWidthShrinkageValue);
+            lengthShrinkageSlider.addEventListener('input', updateLengthShrinkageValue);
+            animationSpeedSlider.addEventListener('input', updateAnimationSpeed);
+            updateVizButton.addEventListener('click', updateVisualization);
+            resetButton.addEventListener('click', resetToDefaults);
+            playAnimationBtn.addEventListener('click', startAnimation);
+            pauseAnimationBtn.addEventListener('click', pauseAnimation);
+            
+            // Initial updates
+            handleWaistbandTypeChange();
+            updateWidthShrinkageValue();
+            updateLengthShrinkageValue();
+            updateAnimationSpeed();
+            updateVisualization();
+        }
+        
+        // Handle waistband type change
+        function handleWaistbandTypeChange() {
+            isStraightMode = waistbandTypeSelect.value === 'straight';
+            vizTitle.textContent = isStraightMode ? 'Straight Waistband' : 'Curved Waistband';
+            curveControl.style.display = isStraightMode ? 'none' : 'block';
+        }
+        
+        // Handle shrinkage toggle
+        function handleShrinkageToggle() {
+            shrinkageEnabled = shrinkageToggle.checked;
+            shrinkageControls.style.opacity = shrinkageEnabled ? '1' : '0.6';
+            shrinkageControls.style.pointerEvents = shrinkageEnabled ? 'auto' : 'none';
+        }
+        
+        // Handle fabric type change
+        function handleFabricTypeChange() {
+            const fabricType = fabricTypeSelect.value;
+            
+            if (fabricType === 'woven') {
+                widthShrinkageSlider.value = -3;
+                lengthShrinkageSlider.value = -2;
+            } else if (fabricType === 'knit') {
+                widthShrinkageSlider.value = -8;
+                lengthShrinkageSlider.value = -5;
+            }
+            // For 'custom', we keep whatever values the user has set
+            
+            updateWidthShrinkageValue();
+            updateLengthShrinkageValue();
+        }
+        
+        // Update width shrinkage value display
+        function updateWidthShrinkageValue() {
+            widthShrinkagePercent = parseFloat(widthShrinkageSlider.value);
+            const sign = widthShrinkagePercent >= 0 ? '+' : '';
+            widthShrinkageValue.textContent = `${sign}${widthShrinkagePercent}%`;
+            
+            // Update factor display
+            const kWidth = 1 + (widthShrinkagePercent / 100);
+            widthFactorElement.textContent = kWidth.toFixed(3);
+            widthFactorElement.className = 'result-value ' + 
+                (kWidth < 1 ? 'shrinkage-factor' : 'stretch-factor');
+        }
+        
+        // Update length shrinkage value display
+        function updateLengthShrinkageValue() {
+            lengthShrinkagePercent = parseFloat(lengthShrinkageSlider.value);
+            const sign = lengthShrinkagePercent >= 0 ? '+' : '';
+            lengthShrinkageValue.textContent = `${sign}${lengthShrinkagePercent}%`;
+            
+            // Update factor display
+            const kLength = 1 + (lengthShrinkagePercent / 100);
+            lengthFactorElement.textContent = kLength.toFixed(3);
+            lengthFactorElement.className = 'result-value ' + 
+                (kLength < 1 ? 'shrinkage-factor' : 'stretch-factor');
+        }
+        
+        // Update animation speed
+        function updateAnimationSpeed() {
+            animationSpeed = parseInt(animationSpeedSlider.value);
+            const speedLabels = ['Very Slow', 'Slow', 'Medium', 'Fast', 'Very Fast'];
+            speedValue.textContent = speedLabels[Math.min(animationSpeed - 1, 4)];
+        }
+        
+        // Calculate adjusted measurements
+        function calculateAdjustedMeasurements() {
+            const waist = parseFloat(waistMeasurementInput.value);
+            const height = parseFloat(bandHeightInput.value);
+            
+            // Calculate factors
+            const kWidth = shrinkageEnabled ? 1 + (widthShrinkagePercent / 100) : 1;
+            const kLength = shrinkageEnabled ? 1 + (lengthShrinkagePercent / 100) : 1;
+            
+            // Calculate adjusted measurements
+            const adjustedWaist = waist * kWidth;
+            const adjustedHeight = height * kLength;
+            
+            // Update results display
+            originalWaistElement.textContent = `${waist.toFixed(1)} in`;
+            adjustedWaistElement.textContent = `${adjustedWaist.toFixed(1)} in`;
+            originalHeightElement.textContent = `${height.toFixed(1)} in`;
+            adjustedHeightElement.textContent = `${adjustedHeight.toFixed(2)} in`;
+            
+            return {
+                waist,
+                height,
+                adjustedWaist,
+                adjustedHeight,
+                kWidth,
+                kLength
+            };
+        }
+        
+        // Start animation
+        function startAnimation() {
+            if (isAnimating) return;
+            
+            isAnimating = true;
+            playAnimationBtn.style.display = 'none';
+            pauseAnimationBtn.style.display = 'flex';
+            
+            // Calculate duration based on speed (2-6 seconds)
+            const duration = 6000 - (animationSpeed * 500);
+            
+            // Clear any existing animation
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            
+            animationStartTime = Date.now();
+            
+            // Start animation loop
+            function animate() {
+                const elapsed = Date.now() - animationStartTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Update progress bar
+                animationProgress.style.width = `${progress * 100}%`;
+                
+                // Calculate current shrinkage factor based on progress
+                const currentWidthFactor = shrinkageEnabled ? 
+                    1 + (widthShrinkagePercent / 100) * progress : 1;
+                const currentLengthFactor = shrinkageEnabled ? 
+                    1 + (lengthShrinkagePercent / 100) * progress : 1;
+                
+                // Update visualization with current progress
+                updateVisualizationWithProgress(currentWidthFactor, currentLengthFactor, progress);
+                
+                if (progress < 1) {
+                    animationFrameId = requestAnimationFrame(animate);
+                } else {
+                    // Animation complete
+                    isAnimating = false;
+                    playAnimationBtn.style.display = 'flex';
+                    pauseAnimationBtn.style.display = 'none';
+                    animationProgress.style.width = '100%';
+                    
+                    // Show final state
+                    setTimeout(() => {
+                        if (!isAnimating) {
+                            animationProgress.style.width = '0%';
+                        }
+                    }, 1000);
+                }
+            }
+            
+            animationFrameId = requestAnimationFrame(animate);
+        }
+        
+        // Pause animation
+        function pauseAnimation() {
+            if (!isAnimating) return;
+            
+            isAnimating = false;
+            playAnimationBtn.style.display = 'flex';
+            pauseAnimationBtn.style.display = 'none';
+            
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+        }
+        
+        // Draw straight waistband with animation progress
+        function drawStraightWaistband(measurements, progress = 1, widthFactor = 1, lengthFactor = 1) {
+            const { waist, height } = measurements;
+            
+            // Clear SVG
+            waistbandSvg.innerHTML = '';
+            
+            // SVG dimensions
+            const svgWidth = 800;
+            const svgHeight = 500;
+            const centerX = svgWidth / 2;
+            const centerY = svgHeight / 2;
+            
+            // Scale factor (pixels per inch)
+            const px = 15;
+            
+            // Calculate dimensions in pixels
+            const halfWaist = (waist / 2) * px;
+            const bandHeight = height * px;
+            
+            // Current animated dimensions
+            const currentHalfWaist = halfWaist * widthFactor;
+            const currentBandHeight = bandHeight * lengthFactor;
+            
+            // Draw original outline (static, always visible)
+            const outlinePath = `M ${centerX - halfWaist} ${centerY - bandHeight/2} 
+                               h ${halfWaist * 2} 
+                               v ${bandHeight} 
+                               h ${-halfWaist * 2} 
+                               Z`;
+            
+            const outlineElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            outlineElement.setAttribute('d', outlinePath);
+            outlineElement.setAttribute('fill', 'none');
+            outlineElement.setAttribute('stroke', '#2c3e50');
+            outlineElement.setAttribute('stroke-width', '2');
+            outlineElement.setAttribute('stroke-dasharray', '5,5');
+            outlineElement.setAttribute('opacity', '0.7');
+            waistbandSvg.appendChild(outlineElement);
+            
+            // Draw animated shrinking waistband
+            const animatedPath = `M ${centerX - currentHalfWaist} ${centerY - currentBandHeight/2} 
+                                 h ${currentHalfWaist * 2} 
+                                 v ${currentBandHeight} 
+                                 h ${-currentHalfWaist * 2} 
+                                 Z`;
+            
+            const animatedElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            animatedElement.setAttribute('d', animatedPath);
+            animatedElement.setAttribute('fill', '#e74c3c');
+            animatedElement.setAttribute('fill-opacity', '0.7');
+            animatedElement.setAttribute('stroke', '#c0392b');
+            animatedElement.setAttribute('stroke-width', '2');
+            waistbandSvg.appendChild(animatedElement);
+            
+            // Draw original waistband (semi-transparent, for reference)
+            const originalPath = `M ${centerX - halfWaist} ${centerY - bandHeight/2} 
+                                 h ${halfWaist * 2} 
+                                 v ${bandHeight} 
+                                 h ${-halfWaist * 2} 
+                                 Z`;
+            
+            const originalElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            originalElement.setAttribute('d', originalPath);
+            originalElement.setAttribute('fill', '#3498db');
+            originalElement.setAttribute('fill-opacity', '0.3');
+            originalElement.setAttribute('stroke', '#2980b9');
+            originalElement.setAttribute('stroke-width', '1');
+            originalElement.setAttribute('stroke-dasharray', '3,3');
+            waistbandSvg.appendChild(originalElement);
+            
+            // Add labels
+            const currentWaist = waist * widthFactor;
+            const currentHeight = height * lengthFactor;
+            
+            addLabel(centerX, centerY - bandHeight/2 - 20, `Original: ${waist.toFixed(1)}" × ${height.toFixed(1)}"`, '#2c3e50');
+            
+            if (progress < 1) {
+                addLabel(centerX, centerY + bandHeight/2 + 25, `Current: ${currentWaist.toFixed(1)}" × ${currentHeight.toFixed(2)}"`, '#e74c3c');
+                addLabel(centerX, svgHeight - 30, `Shrinking... ${Math.round(progress * 100)}% complete`, '#e74c3c');
+            } else {
+                addLabel(centerX, centerY + bandHeight/2 + 25, `Final: ${currentWaist.toFixed(1)}" × ${currentHeight.toFixed(2)}"`, '#e74c3c');
+                
+                if (shrinkageEnabled) {
+                    const shrinkageText = `Shrinkage applied: Width ${widthShrinkagePercent}%, Length ${lengthShrinkagePercent}%`;
+                    addLabel(centerX, svgHeight - 30, shrinkageText, '#e74c3c');
+                }
+            }
+            
+            // Add dimension lines for original
+            addDimensionLine(centerX - halfWaist - 20, centerY - bandHeight/2, centerX - halfWaist - 20, centerY + bandHeight/2, `${height.toFixed(1)}"`);
+            addDimensionLine(centerX - halfWaist, centerY - bandHeight/2 - 20, centerX + halfWaist, centerY - bandHeight/2 - 20, `${waist.toFixed(1)}"`);
+            
+            // Add dimension lines for current (if different)
+            if (Math.abs(currentHalfWaist - halfWaist) > 5 || Math.abs(currentBandHeight - bandHeight) > 5) {
+                addDimensionLine(centerX - currentHalfWaist - 25, centerY - currentBandHeight/2, centerX - currentHalfWaist - 25, centerY + currentBandHeight/2, `${currentHeight.toFixed(2)}"`);
+                addDimensionLine(centerX - currentHalfWaist, centerY + currentBandHeight/2 + 20, centerX + currentHalfWaist, centerY + currentBandHeight/2 + 20, `${currentWaist.toFixed(1)}"`);
+            }
+            
+            // Add arrow showing shrinkage direction
+            if (shrinkageEnabled && progress > 0) {
+                const arrowX = centerX - halfWaist - 40;
+                const arrowY = centerY;
+                const arrowLength = 30;
+                
+                // Arrow line
+                const arrowLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                arrowLine.setAttribute('x1', arrowX);
+                arrowLine.setAttribute('y1', arrowY - arrowLength/2);
+                arrowLine.setAttribute('x2', arrowX);
+                arrowLine.setAttribute('y2', arrowY + arrowLength/2);
+                arrowLine.setAttribute('stroke', '#e74c3c');
+                arrowLine.setAttribute('stroke-width', '3');
+                arrowLine.setAttribute('marker-end', 'url(#arrowhead)');
+                waistbandSvg.appendChild(arrowLine);
+                
+                // Add arrowhead marker definition
+                if (!document.getElementById('arrow-marker')) {
+                    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+                    const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+                    marker.setAttribute('id', 'arrowhead');
+                    marker.setAttribute('markerWidth', '10');
+                    marker.setAttribute('markerHeight', '7');
+                    marker.setAttribute('refX', '9');
+                    marker.setAttribute('refY', '3.5');
+                    marker.setAttribute('orient', 'auto');
+                    
+                    const arrowPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    arrowPath.setAttribute('d', 'M0,0 L10,3.5 L0,7 Z');
+                    arrowPath.setAttribute('fill', '#e74c3c');
+                    
+                    marker.appendChild(arrowPath);
+                    defs.appendChild(marker);
+                    waistbandSvg.appendChild(defs);
+                }
+                
+                // Shrinkage label next to arrow
+                addLabel(arrowX - 30, arrowY, `${widthShrinkagePercent}%`, '#e74c3c');
+            }
+        }
+        
+        // Draw curved waistband with animation progress
+        function drawCurvedWaistband(measurements, progress = 1, widthFactor = 1, lengthFactor = 1) {
+            const { waist, height } = measurements;
+            const drop = parseFloat(curveDropInput.value);
+            
+            // Clear SVG
+            waistbandSvg.innerHTML = '';
+            
+            // SVG dimensions
+            const svgWidth = 800;
+            const svgHeight = 500;
+            const centerX = svgWidth / 2;
+            const centerY = svgHeight / 2;
+            
+            // Scale factor (pixels per inch)
+            const px = 10;
+            
+            // Calculate original curved waistband parameters
+            const waistAdjusted = waist * 0.98;
+            const innerRadius = (drop / 2) + Math.pow(waistAdjusted, 2) / (8 * drop);
+            const outerRadius = innerRadius + height;
+            
+            // Current animated parameters
+            const currentWaist = waist * widthFactor;
+            const currentWaistAdjusted = currentWaist * 0.98;
+            const currentInnerRadius = (drop / 2) + Math.pow(currentWaistAdjusted, 2) / (8 * drop);
+            const currentOuterRadius = currentInnerRadius + (height * lengthFactor);
+            
+            // Convert to pixels
+            const rI = innerRadius * px;
+            const rO = outerRadius * px;
+            const currentRI = currentInnerRadius * px;
+            const currentRO = currentOuterRadius * px;
+            
+            // Calculate angular span for the curved waistband (approx 180 degrees)
+            const angleSpan = Math.PI;
+            const startAngle = Math.PI * 1.5;
+            
+            // Draw original outline (static, always visible)
+            const outlinePath = describeArc(centerX, centerY, rI, rO, startAngle, startAngle + angleSpan);
+            const outlineElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            outlineElement.setAttribute('d', outlinePath);
+            outlineElement.setAttribute('fill', 'none');
+            outlineElement.setAttribute('stroke', '#2c3e50');
+            outlineElement.setAttribute('stroke-width', '2');
+            outlineElement.setAttribute('stroke-dasharray', '5,5');
+            outlineElement.setAttribute('opacity', '0.7');
+            waistbandSvg.appendChild(outlineElement);
+            
+            // Draw animated shrinking waistband
+            const animatedPath = describeArc(centerX, centerY, currentRI, currentRO, startAngle, startAngle + angleSpan);
+            const animatedElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            animatedElement.setAttribute('d', animatedPath);
+            animatedElement.setAttribute('fill', '#e74c3c');
+            animatedElement.setAttribute('fill-opacity', '0.7');
+            animatedElement.setAttribute('stroke', '#c0392b');
+            animatedElement.setAttribute('stroke-width', '2');
+            waistbandSvg.appendChild(animatedElement);
+            
+            // Draw original waistband (semi-transparent, for reference)
+            const originalPath = describeArc(centerX, centerY, rI, rO, startAngle, startAngle + angleSpan);
+            const originalElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            originalElement.setAttribute('d', originalPath);
+            originalElement.setAttribute('fill', '#3498db');
+            originalElement.setAttribute('fill-opacity', '0.3');
+            originalElement.setAttribute('stroke', '#2980b9');
+            originalElement.setAttribute('stroke-width', '1');
+            originalElement.setAttribute('stroke-dasharray', '3,3');
+            waistbandSvg.appendChild(originalElement);
+            
+            // Add labels
+            addLabel(centerX, centerY - rO - 20, `Original: ${waist.toFixed(1)}" waist, ${drop}" drop`, '#2c3e50');
+            
+            if (progress < 1) {
+                addLabel(centerX, centerY + currentRO + 20, `Current: ${currentWaist.toFixed(1)}" waist`, '#e74c3c');
+                addLabel(centerX, svgHeight - 30, `Shrinking... ${Math.round(progress * 100)}% complete`, '#e74c3c');
+            } else {
+                addLabel(centerX, centerY + currentRO + 20, `Final: ${currentWaist.toFixed(1)}" waist`, '#e74c3c');
+                
+                if (shrinkageEnabled) {
+                    const shrinkageText = `Shrinkage applied: Width ${widthShrinkagePercent}%, Length ${lengthShrinkagePercent}%`;
+                    addLabel(centerX, svgHeight - 30, shrinkageText, '#e74c3c');
+                }
+            }
+            
+            // Add radius indicators
+            addRadiusIndicator(centerX, centerY, rI, rO, "Original");
+            
+            if (Math.abs(currentRI - rI) > 10 || Math.abs(currentRO - rO) > 10) {
+                addRadiusIndicator(centerX, centerY, currentRI, currentRO, "Current");
+            }
+            
+            // Add pulsing effect to show active shrinking
+            if (progress < 1) {
+                // Create a pulsing circle at the center
+                const pulse = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                pulse.setAttribute('cx', centerX);
+                pulse.setAttribute('cy', centerY);
+                pulse.setAttribute('r', 10);
+                pulse.setAttribute('fill', '#e74c3c');
+                pulse.setAttribute('opacity', '0.7');
+                
+                // Add animation
+                pulse.style.animation = `pulse ${1 + (10 - animationSpeed) * 0.2}s infinite`;
+                waistbandSvg.appendChild(pulse);
+                
+                // Add CSS for pulse animation
+                if (!document.getElementById('pulse-style')) {
+                    const style = document.createElement('style');
+                    style.id = 'pulse-style';
+                    style.textContent = `
+                        @keyframes pulse {
+                            0% { transform: scale(1); opacity: 0.7; }
+                            50% { transform: scale(1.2); opacity: 0.9; }
+                            100% { transform: scale(1); opacity: 0.7; }
+                        }
+                    `;
+                    document.head.appendChild(style);
+                }
+            }
+        }
+        
+        // Helper function to describe an arc for SVG path
+        function describeArc(x, y, innerRadius, outerRadius, startAngle, endAngle) {
+            const innerStart = polarToCartesian(x, y, innerRadius, endAngle);
+            const innerEnd = polarToCartesian(x, y, innerRadius, startAngle);
+            const outerStart = polarToCartesian(x, y, outerRadius, endAngle);
+            const outerEnd = polarToCartesian(x, y, outerRadius, startAngle);
+            
+            const largeArcFlag = endAngle - startAngle <= Math.PI ? "0" : "1";
+            
+            return [
+                "M", outerStart.x, outerStart.y,
+                "A", outerRadius, outerRadius, 0, largeArcFlag, 0, outerEnd.x, outerEnd.y,
+                "L", innerEnd.x, innerEnd.y,
+                "A", innerRadius, innerRadius, 0, largeArcFlag, 1, innerStart.x, innerStart.y,
+                "Z"
+            ].join(" ");
+        }
+        
+        // Helper function to convert polar to Cartesian coordinates
+        function polarToCartesian(centerX, centerY, radius, angleInRadians) {
+            return {
+                x: centerX + (radius * Math.cos(angleInRadians)),
+                y: centerY + (radius * Math.sin(angleInRadians))
+            };
+        }
+        
+        // Add label to SVG
+        function addLabel(x, y, text, color) {
+            const textElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            textElement.setAttribute('x', x);
+            textElement.setAttribute('y', y);
+            textElement.setAttribute('text-anchor', 'middle');
+            textElement.setAttribute('fill', color);
+            textElement.setAttribute('font-family', 'Arial, sans-serif');
+            textElement.setAttribute('font-size', '14');
+            textElement.setAttribute('font-weight', '600');
+            textElement.textContent = text;
+            waistbandSvg.appendChild(textElement);
+        }
+        
+        // Add dimension line to SVG
+        function addDimensionLine(x1, y1, x2, y2, label) {
+            // Line
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', x1);
+            line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2);
+            line.setAttribute('y2', y2);
+            line.setAttribute('stroke', '#7f8c8d');
+            line.setAttribute('stroke-width', '1');
+            line.setAttribute('stroke-dasharray', '5,5');
+            waistbandSvg.appendChild(line);
+            
+            // Arrowheads
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const angle = Math.atan2(dy, dx);
+            
+            const arrowLength = 10;
+            const arrowAngle = Math.PI / 6;
+            
+            // Start arrow
+            const startArrow1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            startArrow1.setAttribute('x1', x1);
+            startArrow1.setAttribute('y1', y1);
+            startArrow1.setAttribute('x2', x1 + arrowLength * Math.cos(angle + arrowAngle));
+            startArrow1.setAttribute('y2', y1 + arrowLength * Math.sin(angle + arrowAngle));
+            startArrow1.setAttribute('stroke', '#7f8c8d');
+            startArrow1.setAttribute('stroke-width', '1');
+            waistbandSvg.appendChild(startArrow1);
+            
+            const startArrow2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            startArrow2.setAttribute('x1', x1);
+            startArrow2.setAttribute('y1', y1);
+            startArrow2.setAttribute('x2', x1 + arrowLength * Math.cos(angle - arrowAngle));
+            startArrow2.setAttribute('y2', y1 + arrowLength * Math.sin(angle - arrowAngle));
+            startArrow2.setAttribute('stroke', '#7f8c8d');
+            startArrow2.setAttribute('stroke-width', '1');
+            waistbandSvg.appendChild(startArrow2);
+            
+            // End arrow
+            const endArrow1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            endArrow1.setAttribute('x1', x2);
+            endArrow1.setAttribute('y1', y2);
+            endArrow1.setAttribute('x2', x2 - arrowLength * Math.cos(angle + arrowAngle));
+            endArrow1.setAttribute('y2', y2 - arrowLength * Math.sin(angle + arrowAngle));
+            endArrow1.setAttribute('stroke', '#7f8c8d');
+            endArrow1.setAttribute('stroke-width', '1');
+            waistbandSvg.appendChild(endArrow1);
+            
+            const endArrow2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            endArrow2.setAttribute('x1', x2);
+            endArrow2.setAttribute('y1', y2);
+            endArrow2.setAttribute('x2', x2 - arrowLength * Math.cos(angle - arrowAngle));
+            endArrow2.setAttribute('y2', y2 - arrowLength * Math.sin(angle - arrowAngle));
+            endArrow2.setAttribute('stroke', '#7f8c8d');
+            endArrow2.setAttribute('stroke-width', '1');
+            waistbandSvg.appendChild(endArrow2);
+            
+            // Label
+            const labelX = (x1 + x2) / 2;
+            const labelY = (y1 + y2) / 2;
+            
+            // Offset perpendicular to the line
+            const offset = 15;
+            const perpAngle = angle + Math.PI / 2;
+            
+            const labelElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            labelElement.setAttribute('x', labelX + offset * Math.cos(perpAngle));
+            labelElement.setAttribute('y', labelY + offset * Math.sin(perpAngle));
+            labelElement.setAttribute('text-anchor', 'middle');
+            labelElement.setAttribute('fill', '#2c3e50');
+            labelElement.setAttribute('font-family', 'Arial, sans-serif');
+            labelElement.setAttribute('font-size', '12');
+            labelElement.textContent = label;
+            waistbandSvg.appendChild(labelElement);
+        }
+        
+        // Add radius indicator to SVG
+        function addRadiusIndicator(centerX, centerY, innerRadius, outerRadius, label) {
+            const midRadius = (innerRadius + outerRadius) / 2;
+            const angle = Math.PI * 1.25; // 225 degrees
+            
+            const startX = centerX + innerRadius * Math.cos(angle);
+            const startY = centerY + innerRadius * Math.sin(angle);
+            const endX = centerX + outerRadius * Math.cos(angle);
+            const endY = centerY + outerRadius * Math.sin(angle);
+            
+            addDimensionLine(startX, startY, endX, endY, label);
+        }
+        
+        // Update visualization with progress (for animation)
+        function updateVisualizationWithProgress(widthFactor, lengthFactor, progress) {
+            const measurements = calculateAdjustedMeasurements();
+            
+            if (isStraightMode) {
+                drawStraightWaistband(measurements, progress, widthFactor, lengthFactor);
+            } else {
+                drawCurvedWaistband(measurements, progress, widthFactor, lengthFactor);
+            }
+        }
+        
+        // Update visualization (static)
+        function updateVisualization() {
+            // Stop any running animation
+            pauseAnimation();
+            
+            const measurements = calculateAdjustedMeasurements();
+            const widthFactor = shrinkageEnabled ? 1 + (widthShrinkagePercent / 100) : 1;
+            const lengthFactor = shrinkageEnabled ? 1 + (lengthShrinkagePercent / 100) : 1;
+            
+            if (isStraightMode) {
+                drawStraightWaistband(measurements, 1, widthFactor, lengthFactor);
+            } else {
+                drawCurvedWaistband(measurements, 1, widthFactor, lengthFactor);
+            }
+        }
+        
+        // Reset to default values
+        function resetToDefaults() {
+            // Stop any running animation
+            pauseAnimation();
+            
+            waistbandTypeSelect.value = 'straight';
+            waistMeasurementInput.value = '34';
+            bandHeightInput.value = '1.5';
+            curveDropInput.value = '1.2';
+            shrinkageToggle.checked = true;
+            fabricTypeSelect.value = 'woven';
+            widthShrinkageSlider.value = '-5';
+            lengthShrinkageSlider.value = '-3';
+            animationSpeedSlider.value = '5';
+            
+            handleWaistbandTypeChange();
+            handleShrinkageToggle();
+            updateWidthShrinkageValue();
+            updateLengthShrinkageValue();
+            updateAnimationSpeed();
+            updateVisualization();
+        }
+        
+        // Initialize the app when the page loads
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
